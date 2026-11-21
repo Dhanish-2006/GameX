@@ -44,10 +44,13 @@ html,body{margin:0;height:100%;background:#05070d;overflow:hidden;font-family:sy
 const $=id=>document.getElementById(id),R=Math.random;
 const D=[{n:'EASY',lives:3,base:32,max:58,sp:1.5,er:0,cn:0},{n:'NORMAL',lives:2,base:38,max:72,sp:1.1,er:.18,cn:.1},{n:'HARD',lives:1,base:46,max:88,sp:.8,er:.35,cn:.2}];
 const LX=[-7.5,-4.5,-1.5,1.5,4.5,7.5];
-let diff=1,running=false,v=12,dist=0,tm=0,spT=0,best=0;
+let diff=1,running=false,v=12,dist=0,tm=0,spT=0,best=0,hudTimer=0;
 try{best=+localStorage.getItem('hwRushBest2P')||0}catch(e){}
 
-/* ---- players (each has own dist & frozenScore) ---- */
+/* Frame-rate independent lerp factor */
+const lerpF = (rate, dt) => 1 - Math.exp(-rate * dt);
+
+/* ---- players ---- */
 const P=[
   {x:-2,sv:0,lives:3,nitro:50,invul:0,alive:true,bonus:0,dist:0,frozenScore:0,mesh:null,spot:null},
   {x: 2,sv:0,lives:3,nitro:50,invul:0,alive:true,bonus:0,dist:0,frozenScore:0,mesh:null,spot:null}
@@ -56,22 +59,26 @@ const P=[
 /* ---- scene ---- */
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,700);
 scene.background=new THREE.Color(0x8ec9f0);scene.fog=new THREE.Fog(0x8ec9f0,40,380);
-const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(innerWidth,innerHeight);ren.shadowMap.enabled=true;
+const ren=new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance', alpha:false});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(innerWidth,innerHeight);ren.shadowMap.enabled=true;
 $('game').appendChild(ren.domElement);
 const hemi=new THREE.HemisphereLight(0xffffff,0x334422,1),sun=new THREE.DirectionalLight(0xffffff,1.5);
-sun.position.set(-30,50,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+sun.position.set(-30,50,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+sun.shadow.bias = -0.001; 
+sun.shadow.normalBias = 0.02;
 Object.assign(sun.shadow.camera,{left:-35,right:35,top:40,bottom:-40,near:1,far:150});
 sun.target.position.set(0,0,-5);scene.add(hemi,sun,sun.target);
 
-function tex(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t}
+function tex(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=16;return t}
 const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c},o||{})),B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
 
 /* ---- road (18 wide, 6 lanes) ---- */
-const roadT=tex(256,512,(g,w,h)=>{
+// Optimized for high speeds: larger noise blocks and longer dashes to prevent smearing/blur
+const roadT=tex(512,1024,(g,w,h)=>{
   g.fillStyle='#2a2b30';g.fillRect(0,0,w,h);
-  for(let i=0;i<8000;i++){g.fillStyle=R()<.5?'#34353b':'#212227';g.fillRect(R()*w,R()*h,2,2)}
-  g.fillStyle='#e8e8e8';g.fillRect(6,0,6,h);g.fillRect(w-12,0,6,h);
-  [43,85,128,171,213].forEach(x=>{g.fillStyle='#cccccc';g.fillRect(x-2,0,4,h*.35)});
+  for(let i=0;i<1000;i++){g.fillStyle=R()<.5?'#303136':'#25262b';g.fillRect(R()*w,R()*h,8,8)}
+  g.fillStyle='#e8e8e8';g.fillRect(12,0,12,h);g.fillRect(w-24,0,12,h);
+  [86,170,256,342,426].forEach(x=>{g.fillStyle='#cccccc';g.fillRect(x-4,0,8,h*.5)});
 });
 roadT.repeat.set(1,50);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(18,600),new THREE.MeshStandardMaterial({map:roadT,roughness:.85}));
@@ -164,9 +171,8 @@ function hud(){
   });
 }
 
-/* helper: compute a player's current score */
 function playerScore(p){
-  if(!p.alive) return p.frozenScore;          // ← frozen at death
+  if(!p.alive) return p.frozenScore;
   return Math.floor(p.dist/10)+p.bonus;
 }
 
@@ -187,13 +193,17 @@ function hitPlayer(i){const p=P[i];p.lives--;p.invul=2.2;v*=.7;
  const f=$('flash');f.style.opacity=.4;setTimeout(()=>f.style.opacity=0,200);
  if(p.lives<=0){
    p.alive=false;
-   p.frozenScore=Math.floor(p.dist/10)+p.bonus;   // ← lock score NOW
+   p.frozenScore=Math.floor(p.dist/10)+p.bonus;
    p.mesh.visible=false;
  }
  hud();
  if(!P[0].alive&&!P[1].alive)end()}
 
-function scroll(dt,sp){roadT.offset.y+=sp*dt/12;slots.forEach(s=>{s.position.z+=sp*dt;if(s.position.z>20){s.position.z-=N*S;rnd(s)}})}
+function scroll(dt,sp){
+  roadT.offset.y+=sp*dt/12;
+  if(roadT.offset.y>1) roadT.offset.y-=1; 
+  slots.forEach(s=>{s.position.z+=sp*dt;if(s.position.z>20){s.position.z-=N*S;rnd(s)}})
+}
 
 const night=new THREE.Color(0x060a18),dayC=new THREE.Color(0x8ec9f0),dusk=new THREE.Color(0xff7a3d),sc=new THREE.Color();
 
@@ -211,11 +221,15 @@ function update(dt){const d=D[diff],cl=THREE.MathUtils.clamp;tm+=dt;
    if(braking)v-=38*dt;else if(v<tgt)v+=(nOn?30:7)*dt;else v-=6*dt;
    v=Math.max(8,v);
    p.nitro=nOn?Math.max(0,p.nitro-28*dt):Math.min(100,p.nitro+5*dt);
-   const st=k.r-k.l;p.sv+=(st*8-p.sv)*Math.min(1,dt*8);p.x+=p.sv*dt;
+   const st=k.r-k.l;
+   
+   p.sv+=(st*8-p.sv)*lerpF(8, dt);
+   p.x+=p.sv*dt;
+   
    if(Math.abs(p.x)>8.5){p.x=cl(p.x,-8.5,8.5);p.sv=0}
    p.mesh.position.x=p.x;p.mesh.rotation.y=-p.sv*.025;p.mesh.rotation.z=p.sv*.01;
    p.invul=Math.max(0,p.invul-dt);p.mesh.visible=p.alive&&(p.invul<=0||Math.floor(tm*10)%2===0);
-   p.dist+=v*dt;                                          // ← per-player distance
+   p.dist+=v*dt;
   });
   tailM.emissiveIntensity=(K[0].b||K[1].b)?3:.8;
   dist+=v*dt;scroll(dt,v);
@@ -227,7 +241,7 @@ function update(dt){const d=D[diff],cl=THREE.MathUtils.clamp;tm+=dt;
    else{
     if(u.er&&c.position.z>-160){u.t-=dt;if(u.t<1&&!u.dir){const o=[];if(u.lane>0)o.push(-1);if(u.lane<5)o.push(1);u.dir=o[Math.floor(R()*o.length)]}
      if(u.t<=0){u.lane+=u.dir;u.dir=0;u.t=2+R()*3}}
-    c.position.x+=(LX[u.lane]-c.position.x)*Math.min(1,dt*2.5);
+    c.position.x+=(LX[u.lane]-c.position.x)*lerpF(2.5, dt);
 
     P.forEach((p,pi)=>{if(!p.alive||p.invul>0)return;
      if(Math.abs(c.position.x-p.x)<(1.9+u.w)/2-.08&&Math.abs(c.position.z)<(4.4+u.l)/2-.1){
@@ -242,12 +256,17 @@ function update(dt){const d=D[diff],cl=THREE.MathUtils.clamp;tm+=dt;
    if(c.position.z>40||c.position.z<-380||Math.abs(c.position.x)>20){scene.remove(c);tr.splice(i,1)}}
  }
 
- /* ---- HUD (uses frozen scores for dead players) ---- */
- $('sc1').textContent=playerScore(P[0]);
- $('sc2').textContent=playerScore(P[1]);
- $('spd').textContent=Math.round(v*3.6);
- $('dst').textContent=Math.round(dist)+'m · Best '+best;
- $('nf1').style.width=P[0].nitro+'%';$('nf2').style.width=P[1].nitro+'%';
+ hudTimer += dt;
+ if(hudTimer > 0.1){
+   hudTimer = 0;
+   $('sc1').textContent=playerScore(P[0]);
+   $('sc2').textContent=playerScore(P[1]);
+   $('spd').textContent=Math.round(v*3.6);
+   $('dst').textContent=Math.round(dist)+'m · Best '+best;
+   $('nf1').style.width=P[0].nitro+'%';
+   $('nf2').style.width=P[1].nitro+'%';
+ }
+
  if(osc){osc.frequency.value=45+v*2.4;gn.gain.value=running?.05:0}
 
  /* camera */
@@ -259,12 +278,20 @@ function update(dt){const d=D[diff],cl=THREE.MathUtils.clamp;tm+=dt;
  }else if(alive.length===1){
   cx=alive[0].x*.6;cy=3.3;cz=8.6;cf=62+(v/d.max)*14;
  }
+ 
  const nOn2=running&&(K[0].n&&P[0].nitro>0||K[1].n&&P[1].nitro>0);
- if(nOn2){cf+=6;cz+=.6}
- cam.fov+=(cf-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();
- const vib=.01*v/d.max;
- cam.position.x+=(cx-cam.position.x)*Math.min(1,dt*5);
- cam.position.y=cy+(R()-.5)*vib;cam.position.z=cz;
+ if(nOn2){cf+=3;cz+=.4} // Reduced FOV and Z pull to prevent warping
+ 
+ cam.fov+=(cf-cam.fov)*lerpF(3, dt);
+ cam.updateProjectionMatrix();
+ 
+ // Cap vibration and use a lower frequency so it rumbles instead of blurs
+ const vib = Math.min(0.04, 0.005 * v / d.max); 
+ cam.position.x+=(cx-cam.position.x)*lerpF(5, dt);
+ cam.position.y=cy+Math.sin(tm*15)*vib; 
+ 
+ // Smoothly interpolate camera distance to prevent snapping
+ cam.position.z+=(cz-cam.position.z)*lerpF(4, dt); 
  cam.lookAt(cx*.7,1.1,-16)}
 
 let last=performance.now();
