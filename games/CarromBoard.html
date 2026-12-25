@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Carrom Board</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+    color: #f3e6d0;
+    background:
+      radial-gradient(1100px 700px at 50% -10%, #4a2f1b 0%, rgba(74,47,27,0) 60%),
+      radial-gradient(900px 600px at 100% 110%, #2c1c11 0%, rgba(44,28,17,0) 55%),
+      #170f0a;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 14px 16px 22px;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+  }
+  .app { width: 100%; max-width: 1060px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  header { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 {
+    font-family: Georgia, 'Times New Roman', serif; font-size: 26px; margin: 0;
+    letter-spacing: .5px; color: #ffd98a; font-weight: 700;
+    text-shadow: 0 2px 12px rgba(255,150,40,.25);
+  }
+  .logo {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffe6a8, #c8852e 60%, #6b3a12);
+    box-shadow: inset 0 0 0 3px rgba(90,45,10,.55), 0 2px 8px rgba(0,0,0,.5);
+    flex: 0 0 auto;
+  }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    font: inherit; font-weight: 600; font-size: 14px; border: none; cursor: pointer;
+    padding: 9px 16px; border-radius: 10px; color: #2a1608;
+    background: linear-gradient(180deg, #ffd27a, #e29a3a);
+    box-shadow: 0 2px 0 #8a5520, 0 6px 16px rgba(0,0,0,.35);
+    transition: transform .08s, filter .15s;
+  }
+  .btn:hover { filter: brightness(1.07); }
+  .btn:active { transform: translateY(1px); }
+  .btn.ghost {
+    background: rgba(255,220,160,.08); color: #f0dcc0;
+    box-shadow: inset 0 0 0 1px rgba(255,210,140,.28);
+  }
+  .btn.small { padding: 7px 12px; font-size: 13px; }
+
+  .modes {
+    display: flex; gap: 4px; padding: 4px; border-radius: 12px;
+    background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(255,220,170,.1);
+  }
+  .mode-btn {
+    flex: 1; font: inherit; font-weight: 600; font-size: 13px; border: none; cursor: pointer;
+    padding: 7px 8px; border-radius: 9px; color: #d9c7aa; background: transparent;
+    transition: background .15s, color .15s;
+  }
+  .mode-btn:hover { color: #fff1d6; }
+  .mode-btn.active {
+    color: #2a1608; background: linear-gradient(180deg, #ffd27a, #e29a3a);
+    box-shadow: 0 1px 0 #8a5520;
+  }
+
+  .game { width: 100%; display: flex; align-items: center; justify-content: center; gap: 22px; }
+  .board-wrap {
+    position: relative; flex: 0 0 auto;
+    width: min(72vh, 600px, calc(100vw - 360px));
+    aspect-ratio: 1 / 1;
+    border-radius: 24px;
+    filter: drop-shadow(0 24px 40px rgba(0,0,0,.55));
+  }
+  canvas {
+    display: block; width: 100%; height: 100%; border-radius: 24px;
+    touch-action: none; cursor: default;
+  }
+
+  .panel { width: 282px; flex: 0 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .cards { display: flex; flex-direction: column; gap: 10px; }
+  .pcard {
+    position: relative; border-radius: 14px; padding: 11px 13px;
+    background: rgba(255,235,200,.055);
+    box-shadow: inset 0 0 0 1px rgba(255,220,170,.12);
+    transition: box-shadow .2s, background .2s, transform .2s, opacity .2s;
+    opacity: .74;
+  }
+  .pcard.active {
+    opacity: 1; background: rgba(255,215,140,.12);
+    box-shadow: inset 0 0 0 1.5px rgba(255,205,120,.65), 0 8px 22px rgba(0,0,0,.25);
+    transform: translateX(2px);
+  }
+  .phead { display: flex; align-items: center; gap: 8px; }
+  .dot {
+    width: 18px; height: 18px; border-radius: 50%;
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,.25), 0 1px 3px rgba(0,0,0,.5);
+  }
+  .dot.white { background: radial-gradient(circle at 35% 30%, #fffaf0, #e6d2a8 70%, #b78f55); }
+  .dot.black { background: radial-gradient(circle at 35% 30%, #6a5f52, #2a231c 65%, #0f0c09); }
+  .pname { font-weight: 700; font-size: 15px; letter-spacing: .2px; }
+  .pcard.you .pname { color: #ffe3a8; }
+  .pcard.cpu .pname { color: #d9c9b6; }
+  .qbadge {
+    margin-left: auto; width: 22px; height: 22px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    color: #ffd7c9; background: rgba(190,45,40,.25);
+    box-shadow: inset 0 0 0 1px rgba(255,120,100,.35); opacity: .35;
+  }
+  .qbadge.owned {
+    opacity: 1; background: radial-gradient(circle at 35% 30%, #ff7a6a, #b0221f 75%);
+    color: #fff; box-shadow: 0 0 10px rgba(255,90,70,.5);
+  }
+  .qbadge.pending { opacity: 1; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .4; } }
+  .pstat { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
+  .pstat span { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; color: #fff1d6; line-height: 1; }
+  .pstat small { color: #c8b394; font-size: 12px; }
+
+  .turnbar {
+    display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px;
+    background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(255,220,170,.1);
+    font-weight: 700; font-size: 14px; letter-spacing: .3px;
+  }
+  .turnbar .tdot { width: 9px; height: 9px; border-radius: 50%; background: #ffcf6e; box-shadow: 0 0 8px #ffcf6e; }
+  .turnbar.cpu .tdot { background: #9fd0ff; box-shadow: 0 0 8px #9fd0ff; }
+  .turnbar.over .tdot { background: #8be28b; box-shadow: 0 0 8px #8be28b; }
+
+  .power { padding: 2px; }
+  .plabel { display: flex; justify-content: space-between; font-size: 11px; color: #cdb896; margin-bottom: 6px; letter-spacing: .6px; text-transform: uppercase; }
+  .pbar { height: 10px; border-radius: 99px; background: rgba(0,0,0,.4); box-shadow: inset 0 1px 3px rgba(0,0,0,.6); overflow: hidden; }
+  .pfill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #7be07b, #ffd35e 55%, #ff6a4d); }
+
+  .msg {
+    font-size: 13.5px; line-height: 1.5; color: #e9d8bd;
+    background: rgba(255,235,200,.05); border-radius: 12px; padding: 11px 13px;
+    box-shadow: inset 0 0 0 1px rgba(255,220,170,.1); min-height: 64px;
+  }
+  .msg b { color: #ffd98a; }
+  .msg .muted { color: #b8a488; font-style: italic; }
+
+  .overlay {
+    position: absolute; inset: 0; border-radius: 24px; z-index: 5;
+    background: rgba(16,9,4,.7); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .3s;
+  }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+  .overlay-card {
+    text-align: center; padding: 26px 30px; border-radius: 20px; max-width: 84%;
+    background: linear-gradient(180deg, rgba(70,44,22,.96), rgba(38,23,12,.98));
+    box-shadow: 0 20px 50px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,210,130,.25);
+  }
+  .overlay-card .trophy { font-size: 44px; line-height: 1; margin-bottom: 6px; }
+  .overlay-card h2 { margin: 0 0 8px; font-family: Georgia, serif; color: #ffd98a; font-size: 28px; }
+  .overlay-card p { margin: 0 0 18px; color: #e7d5b8; font-size: 14.5px; line-height: 1.55; }
+
+  .modal {
+    position: fixed; inset: 0; z-index: 50; padding: 18px;
+    background: rgba(8,5,2,.72); display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .modal.show { opacity: 1; pointer-events: auto; }
+  .modal-card {
+    width: min(530px, 100%); max-height: 86vh; overflow: auto; padding: 22px 24px; border-radius: 18px;
+    background: linear-gradient(180deg, #3a2615, #24160c);
+    box-shadow: 0 24px 60px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,210,130,.22);
+  }
+  .modal-card h2 { margin: 0 0 4px; font-family: Georgia, serif; color: #ffd98a; font-size: 24px; }
+  .modal-card .sub { color: #c9b596; font-size: 13px; margin: 0 0 14px; }
+  .modal-card ul { margin: 0 0 18px; padding-left: 20px; color: #ecdcc2; font-size: 14px; line-height: 1.6; }
+  .modal-card li { margin-bottom: 7px; }
+  .modal-card li b { color: #ffd98a; }
+  .modal-foot { display: flex; justify-content: flex-end; }
+
+  @media (max-width: 900px) {
+    body { padding: 10px 10px 18px; }
+    .app { gap: 10px; }
+    .brand h1 { font-size: 21px; }
+    .logo { width: 23px; height: 23px; }
+    .btn { padding: 8px 12px; font-size: 13px; }
+    .game { flex-direction: column-reverse; gap: 12px; }
+    .board-wrap { width: min(94vw, calc(60vh - 46px), 560px); border-radius: 20px; }
+    canvas { border-radius: 20px; }
+    .overlay { border-radius: 20px; }
+    .panel { width: min(94vw, 560px); gap: 8px; }
+    .cards { flex-direction: row; }
+    .pcard { flex: 1; padding: 9px 11px; }
+    .pstat span { font-size: 20px; }
+    .pcard.active { transform: none; }
+    .turnbar { padding: 7px 11px; font-size: 13px; }
+    .msg { min-height: 0; padding: 9px 12px; font-size: 13px; }
+  }
+  @media (max-width: 900px) and (max-height: 700px) {
+    .power { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><span class="logo"></span><h1>Carrom Board</h1></div>
+    <div class="actions">
+      <button id="btnRules" class="btn ghost">How to Play</button>
+      <button id="btnSound" class="btn ghost">Sound: On</button>
+      <button id="btnNew" class="btn">New Game</button>
+    </div>
+  </header>
+
+  <main class="game">
+    <section class="board-wrap" id="boardWrap">
+      <canvas id="board"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="overlay-card">
+          <div class="trophy" id="ovIcon">🏆</div>
+          <h2 id="ovTitle">You win!</h2>
+          <p id="ovText"></p>
+          <button class="btn" id="btnAgain">Play Again</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="modes" role="group" aria-label="Game mode">
+        <button class="mode-btn active" id="btnVsCpu">1 Player</button>
+        <button class="mode-btn" id="btn2P">2 Players</button>
+      </div>
+      <div class="cards">
+        <div class="pcard you" id="cardYou">
+          <div class="phead"><span class="dot white"></span><span class="pname" id="nameYou">You</span><span class="qbadge" id="qYou" title="Queen">Q</span></div>
+          <div class="pstat"><span id="youCoins">0/9</span><small>white coins</small></div>
+        </div>
+        <div class="pcard cpu" id="cardCpu">
+          <div class="phead"><span class="dot black"></span><span class="pname" id="nameCpu">Computer</span><span class="qbadge" id="qCpu" title="Queen">Q</span></div>
+          <div class="pstat"><span id="cpuCoins">0/9</span><small>black coins</small></div>
+        </div>
+      </div>
+
+      <div class="turnbar" id="turnbar"><span class="tdot"></span><span id="turnText">Your turn</span></div>
+
+      <div class="power">
+        <div class="plabel"><span>Power</span><span id="powerPct">0%</span></div>
+        <div class="pbar"><div class="pfill" id="powerFill"></div></div>
+      </div>
+
+      <div class="msg" id="msg">Drag the striker sideways to move it. Pull back from the striker and release to shoot.</div>
+    </aside>
+  </main>
+</div>
+
+<div class="modal" id="rulesModal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-label="How to play">
+    <h2>How to Play</h2>
+    <p class="sub">Play alone against the computer, or with two players on one device. White is Player 1 and shoots from the bottom. Black is Player 2 and shoots from the top.</p>
+    <ul>
+      <li><b>Goal:</b> pocket all 9 of your own coins before your opponent pockets all 9 of theirs.</li>
+      <li><b>Modes:</b> click <b>1 Player</b> to play against the computer. Click <b>2 Players</b> to play with a friend on this device. Changing the mode starts a new game.</li>
+      <li><b>Move the striker:</b> drag it sideways along your base line.</li>
+      <li><b>Shoot:</b> grab the striker (it shows a ring), pull back away from the board and release. Longer pull means more power. The dashed line shows the direction.</li>
+      <li><b>Extra shot:</b> pocket one of your own coins and you shoot again.</li>
+      <li><b>Opponent coin:</b> an opponent coin you pocket counts for your opponent. Your shot then ends.</li>
+      <li><b>Foul:</b> if the striker falls in a pocket, one of your own coins goes back to the center and your turn ends.</li>
+      <li><b>Queen (red):</b> pocket it and then pocket one of your own coins in the same or the next shot to cover it. If you fail, the queen returns to the center.</li>
+      <li><b>Base lines:</b> Player 1 shoots from the bottom base line. Player 2 and the computer shoot from the top base line, on the opposite side.</li>
+    </ul>
+    <div class="modal-foot"><button class="btn" id="btnCloseRules">Got it</button></div>
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+/* ================= helpers ================= */
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+function mulberry(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const rnd = mulberry(20241223);
+
+/* ================= constants ================= */
+const HALF = 270;                 // half of the playfield
+const FRAME = 64;                 // frame width
+const TOTAL = (HALF + FRAME) * 2; // 668 logical units
+const COIN_R = 12;
+const STRIKER_R = 15.5;
+const POCKET_R = 22;
+const POCKET_IN = 16;             // pocket center inset from the wall corner
+const BASE_D1 = 38, BASE_D2 = 74; // base lines distance from board edge
+const BASE_HALF = 170;            // base circle centers at x = +-170
+const BASE_END = BASE_HALF + 18;  // base lines span x = +-188
+const STRIKER_Y = HALF - (BASE_D1 + BASE_D2) / 2; // 214
+const STRIKER_XMAX = 156;
+const COIN_M = 1, STRIKER_M = 1.7;
+const MAX_SPEED = 1500, MIN_SPEED = 260;
+const FRIC_K = 1.35, FRIC_C = 18, STOP_V = 6;
+const REST_WALL = 0.66, REST_PIECE = 0.95;
+const STEP = 1 / 300;
+const POCKETS = [
+  { x: -(HALF - POCKET_IN), y: -(HALF - POCKET_IN) },
+  { x:  (HALF - POCKET_IN), y: -(HALF - POCKET_IN) },
+  { x: -(HALF - POCKET_IN), y:  (HALF - POCKET_IN) },
+  { x:  (HALF - POCKET_IN), y:  (HALF - POCKET_IN) }
+];
+const TIP = 'Drag the striker sideways along your base line. Pull back from the striker and release to shoot.';
+
+/* ================= DOM ================= */
+const $ = id => document.getElementById(id);
+const wrap = $('boardWrap');
+const canvas = $('board');
+const ctx = canvas.getContext('2d');
+const msgEl = $('msg');
+const powerFill = $('powerFill'), powerPct = $('powerPct');
+const youCoinsEl = $('youCoins'), cpuCoinsEl = $('cpuCoins');
+const qYou = $('qYou'), qCpu = $('qCpu');
+const cardYou = $('cardYou'), cardCpu = $('cardCpu');
+const turnbar = $('turnbar'), turnText = $('turnText');
+const overlay = $('overlay'), ovIcon = $('ovIcon'), ovTitle = $('ovTitle'), ovText = $('ovText');
+const rulesModal = $('rulesModal');
+const nameYouEl = $('nameYou'), nameCpuEl = $('nameCpu');
+const btnVsCpu = $('btnVsCpu'), btn2P = $('btn2P');
+
+/* ================= disc drawing ================= */
+const discStyle = {
+  w: { c0: '#fffdf5', c1: '#f1e2c0', c2: '#c9a870', ring: 'rgba(120,85,40,0.55)', ring2: 'rgba(120,85,40,0.28)' },
+  b: { c0: '#7b6e5e', c1: '#3a322a', c2: '#15110d', ring: 'rgba(215,190,140,0.5)', ring2: 'rgba(215,190,140,0.22)' },
+  q: { c0: '#ff8a78', c1: '#c9322c', c2: '#6f1214', ring: 'rgba(255,214,130,0.85)', ring2: 'rgba(255,214,130,0.4)' },
+  s: { c0: '#ffffff', c1: '#f3eee0', c2: '#b9ae94', ring: 'rgba(180,50,40,0.9)', ring2: 'rgba(40,90,150,0.75)' }
+};
+const gradCache = {};
+function drawDisc(x, y, r, kind, noShadow) {
+  const st = discStyle[kind] || discStyle.w;
+  ctx.save();
+  ctx.translate(x, y);
+  if (!noShadow) {
+    ctx.beginPath(); ctx.arc(1.8, 3, r * 1.03, 0, TAU);
+    ctx.fillStyle = 'rgba(25,12,2,0.4)'; ctx.fill();
+  }
+  let g = gradCache[kind];
+  if (!g) {
+    g = ctx.createRadialGradient(-r * 0.38, -r * 0.42, r * 0.08, 0, 0, r * 1.06);
+    g.addColorStop(0, st.c0); g.addColorStop(0.6, st.c1); g.addColorStop(1, st.c2);
+    gradCache[kind] = g;
+  }
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fillStyle = g; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, r - r * 0.08, 0, TAU);
+  ctx.lineWidth = Math.max(1, r * 0.1); ctx.strokeStyle = st.ring; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.56, 0, TAU);
+  ctx.lineWidth = Math.max(1, r * 0.075); ctx.strokeStyle = st.ring2; ctx.stroke();
+  if (kind === 'q') {
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.22, 0, TAU);
+    ctx.fillStyle = 'rgba(255,220,150,0.92)'; ctx.fill();
+  } else if (kind === 's') {
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.3, 0, TAU);
+    ctx.lineWidth = Math.max(1, r * 0.08); ctx.strokeStyle = st.ring; ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.16, 0, TAU);
+    ctx.fillStyle = kind === 'w' ? 'rgba(160,120,70,0.45)' : 'rgba(210,185,140,0.35)';
+    ctx.fill();
+  }
+  ctx.beginPath(); ctx.ellipse(-r * 0.36, -r * 0.4, r * 0.34, r * 0.2, -0.65, 0, TAU);
+  ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fill();
+  ctx.restore();
+}
+function drawFx(f) {
+  const k = Math.min(1, f.t / f.dur);
+  const e = k * k * (3 - 2 * k);
+  const x = f.x + (f.cx - f.x) * e, y = f.y + (f.cy - f.y) * e;
+  const r = f.r * (1 - 0.55 * k);
+  ctx.save();
+  ctx.globalAlpha = 1 - k * 0.9;
+  drawDisc(x, y, r, f.kind, true);
+  ctx.restore();
+}
+
+/* ================= static board background ================= */
+function rr(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.lineTo(x + w - r, y);
+  c.quadraticCurveTo(x + w, y, x + w, y + r);
+  c.lineTo(x + w, y + h - r);
+  c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  c.lineTo(x + r, y + h);
+  c.quadraticCurveTo(x, y + h, x, y + h - r);
+  c.lineTo(x, y + r);
+  c.quadraticCurveTo(x, y, x + r, y);
+  c.closePath();
+}
+function buildBoard() {
+  const c = document.createElement('canvas');
+  c.width = c.height = TOTAL * 2;
+  const b = c.getContext('2d');
+  b.scale(2, 2);
+  b.translate(TOTAL / 2, TOTAL / 2);
+  const O = TOTAL / 2;
+
+  // ---- wooden frame ----
+  const fg = b.createLinearGradient(-O, -O, O, O);
+  fg.addColorStop(0, '#8a5a2c');
+  fg.addColorStop(0.35, '#6b3f1c');
+  fg.addColorStop(0.7, '#5a3315');
+  fg.addColorStop(1, '#3f2410');
+  rr(b, -O, -O, TOTAL, TOTAL, 30);
+  b.fillStyle = fg; b.fill();
+
+  // frame grain
+  b.save(); rr(b, -O, -O, TOTAL, TOTAL, 30); b.clip();
+  for (let i = 0; i < 120; i++) {
+    const y = -O + rnd() * TOTAL;
+    b.beginPath();
+    b.moveTo(-O, y);
+    b.bezierCurveTo(-O * 0.3, y + (rnd() - 0.5) * 14, O * 0.3, y + (rnd() - 0.5) * 14, O, y + (rnd() - 0.5) * 8);
+    b.strokeStyle = rnd() < 0.5 ? 'rgba(30,14,4,0.16)' : 'rgba(255,205,140,0.07)';
+    b.lineWidth = 0.7 + rnd() * 1.6;
+    b.stroke();
+  }
+  b.restore();
+
+  // bevels
+  rr(b, -O + 3, -O + 3, TOTAL - 6, TOTAL - 6, 27);
+  b.strokeStyle = 'rgba(0,0,0,0.5)'; b.lineWidth = 6; b.stroke();
+  rr(b, -O + 7, -O + 7, TOTAL - 14, TOTAL - 14, 24);
+  b.strokeStyle = 'rgba(255,215,150,0.22)'; b.lineWidth = 3; b.stroke();
+  rr(b, -O + 17, -O + 17, TOTAL - 34, TOTAL - 34, 18);
+  b.strokeStyle = 'rgba(245,205,125,0.5)'; b.lineWidth = 2; b.stroke();
+  // dark groove around the playfield
+  rr(b, -HALF - 7, -HALF - 7, (HALF + 7) * 2, (HALF + 7) * 2, 10);
+  b.strokeStyle = 'rgba(20,8,2,0.55)'; b.lineWidth = 7; b.stroke();
+
+  // ---- playfield ----
+  const pf = b.createRadialGradient(0, -40, 40, 0, 0, 420);
+  pf.addColorStop(0, '#f6e0b4');
+  pf.addColorStop(0.55, '#e9c88f');
+  pf.addColorStop(1, '#cfa469');
+  b.fillStyle = pf;
+  b.fillRect(-HALF, -HALF, HALF * 2, HALF * 2);
+
+  b.save();
+  b.beginPath(); b.rect(-HALF, -HALF, HALF * 2, HALF * 2); b.clip();
+  // grain
+  for (let i = 0; i < 90; i++) {
+    const y = -HALF + rnd() * HALF * 2;
+    b.beginPath(); b.moveTo(-HALF, y);
+    b.bezierCurveTo(-HALF * 0.33, y + (rnd() - 0.5) * 10, HALF * 0.33, y + (rnd() - 0.5) * 10, HALF, y + (rnd() - 0.5) * 10);
+    b.strokeStyle = rnd() < 0.5 ? 'rgba(140,95,40,0.07)' : 'rgba(255,240,205,0.09)';
+    b.lineWidth = 0.6 + rnd() * 1.4;
+    b.stroke();
+  }
+  // inner edge shading
+  b.strokeStyle = 'rgba(70,35,8,0.35)'; b.lineWidth = 10;
+  b.strokeRect(-HALF + 2, -HALF + 2, HALF * 2 - 4, HALF * 2 - 4);
+  b.strokeStyle = 'rgba(255,245,215,0.25)'; b.lineWidth = 2;
+  b.strokeRect(-HALF + 8, -HALF + 8, HALF * 2 - 16, HALF * 2 - 16);
+
+  // ---- red design ----
+  const RED = 'rgba(176,56,42,0.88)';
+  b.strokeStyle = RED; b.fillStyle = RED; b.lineWidth = 2.6; b.lineCap = 'round';
+  const d1 = HALF - BASE_D1, d2 = HALF - BASE_D2; // 232, 196
+  for (const s of [1, -1]) {
+    const yA = s * d1, yB = s * d2;
+    b.beginPath();
+    b.moveTo(-BASE_END, yA); b.lineTo(BASE_END, yA);
+    b.moveTo(-BASE_END, yB); b.lineTo(BASE_END, yB);
+    b.stroke();
+    b.beginPath();
+    b.moveTo(yA, -BASE_END); b.lineTo(yA, BASE_END);
+    b.moveTo(yB, -BASE_END); b.lineTo(yB, BASE_END);
+    b.stroke();
+  }
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      b.beginPath();
+      b.arc(sx * BASE_HALF, sy * STRIKER_Y, (BASE_D2 - BASE_D1) / 2, 0, TAU);
+      b.stroke();
+    }
+  }
+
+  // center sun
+  b.beginPath(); b.arc(0, 0, 40, 0, TAU); b.lineWidth = 2.6; b.strokeStyle = RED; b.stroke();
+  b.beginPath(); b.arc(0, 0, 30, 0, TAU); b.lineWidth = 1.2; b.globalAlpha = 0.5; b.stroke(); b.globalAlpha = 1;
+  const cg = b.createRadialGradient(-6, -8, 2, 0, 0, 23);
+  cg.addColorStop(0, '#d0523e'); cg.addColorStop(1, '#8e241a');
+  b.beginPath(); b.arc(0, 0, 23, 0, TAU); b.fillStyle = cg; b.fill();
+  b.fillStyle = 'rgba(250,232,200,0.92)';
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    b.beginPath(); b.arc(Math.cos(a) * 12.5, Math.sin(a) * 12.5, 4.6, 0, TAU); b.fill();
+  }
+  b.beginPath(); b.arc(0, 0, 3.6, 0, TAU); b.fillStyle = '#f7e3bd'; b.fill();
+
+  // diagonal arrows
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      const ax = sx * 0.7071, ay = sy * 0.7071;
+      const r0 = 154, r1 = 108;
+      b.strokeStyle = RED; b.fillStyle = RED; b.lineWidth = 3;
+      b.beginPath(); b.moveTo(ax * r0, ay * r0); b.lineTo(ax * r1, ay * r1); b.stroke();
+      const tipx = ax * r1, tipy = ay * r1;
+      const bx = ax * (r1 + 13), by = ay * (r1 + 13);
+      const px = -ay, py = ax;
+      b.beginPath();
+      b.moveTo(tipx, tipy);
+      b.lineTo(bx + px * 7.5, by + py * 7.5);
+      b.lineTo(bx - px * 7.5, by - py * 7.5);
+      b.closePath(); b.fill();
+    }
+  }
+  b.restore();
+
+  // ---- pockets ----
+  for (const pk of POCKETS) {
+    const pg = b.createRadialGradient(pk.x - 6, pk.y - 6, 2, pk.x, pk.y, POCKET_R);
+    pg.addColorStop(0, '#3a2a18'); pg.addColorStop(0.55, '#150c05'); pg.addColorStop(1, '#070402');
+    b.beginPath(); b.arc(pk.x, pk.y, POCKET_R, 0, TAU); b.fillStyle = pg; b.fill();
+    b.beginPath(); b.arc(pk.x, pk.y, POCKET_R + 1.5, 0, TAU);
+    b.strokeStyle = 'rgba(250,215,150,0.8)'; b.lineWidth = 3; b.stroke();
+    b.beginPath(); b.arc(pk.x, pk.y, POCKET_R + 5, 0, TAU);
+    b.strokeStyle = 'rgba(30,14,4,0.45)'; b.lineWidth = 3; b.stroke();
+    b.beginPath(); b.arc(pk.x, pk.y, POCKET_R - 3, Math.PI * 0.15, Math.PI * 0.75);
+    b.strokeStyle = 'rgba(255,220,160,0.18)'; b.lineWidth = 2; b.stroke();
+  }
+  return c;
+}
+const boardBg = buildBoard();
+
+/* ================= game state ================= */
+let pieces = [];       // all discs, including the striker
+let striker = null;
+let pocketed = { w: 0, b: 0 };
+let turn = 'p';        // 'p' white player, 'c' black player
+let mode = 'cpu';      // 'cpu' = one player vs computer, '2p' = two human players
+let phase = 'aim';     // 'aim' | 'shoot' | 'cpu' | 'over'
+let shotWho = 'p';
+let winner = null;
+let pendingQueen = null; // player who must cover the queen on his next shot
+let queenOwner = null;
+let shotEvents = [];
+let fxList = [];
+let aim = { active: false, dirx: 0, diry: 0, power: 0 };
+let dragMode = null;   // 'aim' | 'move' | null
+let dragId = null;
+let cpuPlan = null, cpuAim = null, cpuDelay = 0;
+let idle = 0, shotTime = 0, acc = 0;
+let lastPowerUi = -1;
+
+/* ================= pieces ================= */
+function addPiece(kind, x, y) {
+  const r = kind === 's' ? STRIKER_R : COIN_R;
+  const p = { kind: kind, r: r, m: kind === 's' ? STRIKER_M : COIN_M, x: x, y: y, vx: 0, vy: 0, active: true };
+  pieces.push(p);
+  return p;
+}
+function setupCoins() {
+  pieces = [];
+  addPiece('q', 0, 0);
+  const R = COIN_R;
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3;
+    addPiece(i % 2 === 0 ? 'w' : 'b', Math.cos(a) * 2 * R, Math.sin(a) * 2 * R);
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = Math.PI / 12 + i * Math.PI / 6;
+    addPiece(i % 2 === 0 ? 'b' : 'w', Math.cos(a) * 4 * R, Math.sin(a) * 4 * R);
+  }
+  striker = addPiece('s', 0, STRIKER_Y);
+  striker.active = false;
+  return pieces;
+}
+function strikerFree(x, y) {
+  for (const p of pieces) {
+    if (p === striker || !p.active) continue;
+    if (Math.hypot(p.x - x, p.y - y) < p.r + STRIKER_R + 0.5) return false;
+  }
+  return true;
+}
+function findStrikerSpot(y) {
+  if (strikerFree(0, y)) return 0;
+  for (let d = 26; d <= STRIKER_XMAX; d += 26) {
+    if (strikerFree(d, y)) return d;
+    if (strikerFree(-d, y)) return -d;
+  }
+  return 0;
+}
+function findFreeSpot(r) {
+  const cands = [[0, 0]];
+  for (let ring = 1; ring <= 8; ring++) {
+    const rad = ring * (2 * COIN_R + 4);
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6 + ring * 0.3;
+      cands.push([Math.cos(a) * rad, Math.sin(a) * rad]);
+    }
+  }
+  for (const c of cands) {
+    const x = c[0], y = c[1];
+    if (Math.abs(x) > HALF - r - 4 || Math.abs(y) > HALF - r - 4) continue;
+    let ok = true;
+    for (const p of pieces) {
+      if (p.active && Math.hypot(p.x - x, p.y - y) < p.r + r + 1.5) { ok = false; break; }
+    }
+    if (ok) return { x: x, y: y };
+  }
+  return { x: 0, y: 0 };
+}
+function returnPiece(kind) {
+  const p = pieces.find(q => q.kind === kind && !q.active);
+  if (!p) return;
+  const spot = findFreeSpot(p.r);
+  p.x = spot.x; p.y = spot.y; p.vx = 0; p.vy = 0; p.active = true;
+}
+
+/* ================= game flow ================= */
+const isCpuTurn = () => turn === 'c' && mode === 'cpu';
+function whoLabel(who) {
+  if (mode === 'cpu') return who === 'p' ? 'You' : 'Computer';
+  return who === 'p' ? 'Player 1' : 'Player 2';
+}
+function whoPoss(who) {
+  if (mode === '2p') return who === 'p' ? "Player 1's" : "Player 2's";
+  return who === 'p' ? 'yours' : "the computer's";
+}
+function turnLabel(who) {
+  if (mode === '2p') return who === 'p' ? "Player 1's turn" : "Player 2's turn";
+  return who === 'p' ? 'Your turn' : "Computer's turn";
+}
+function turnSentence(who) {
+  if (mode === '2p') return who === 'p' ? "Player 1's turn." : "Player 2's turn.";
+  return who === 'p' ? 'Your turn.' : "Computer's turn.";
+}
+function coverSentence(shooter, ownWord) {
+  if (mode === 'cpu') return shooter === 'p'
+    ? 'Cover it with a white coin on the next shot.'
+    : 'It must cover it with a black coin on the next shot.';
+  return whoLabel(shooter) + ' must cover it with a ' + ownWord + ' coin on the next shot.';
+}
+function setMode(m) {
+  if (mode === m) return;
+  mode = m;
+  btnVsCpu.classList.toggle('active', mode === 'cpu');
+  btn2P.classList.toggle('active', mode === '2p');
+  newGame();
+}
+function newGame() {
+  setupCoins();
+  pocketed = { w: 0, b: 0 };
+  turn = 'p'; phase = 'aim'; shotWho = 'p'; winner = null;
+  pendingQueen = null; queenOwner = null;
+  shotEvents = []; fxList = [];
+  aim.active = false; aim.power = 0;
+  dragMode = null; dragId = null;
+  cpuPlan = null; cpuAim = null; cpuDelay = 0;
+  idle = 0; shotTime = 0; acc = 0;
+  overlay.classList.remove('show');
+  placeStriker('p');
+  setMsg('<b>' + turnSentence('p') + '</b> ' + TIP);
+  refreshUI();
+  updatePowerUI();
+}
+function placeStriker(who) {
+  const y = who === 'c' ? -STRIKER_Y : STRIKER_Y;
+  striker.active = true;
+  striker.x = findStrikerSpot(y);
+  striker.y = y;
+  striker.vx = 0; striker.vy = 0;
+  aim.active = false; aim.power = 0;
+}
+function shoot(dirx, diry, power) {
+  const len = Math.hypot(dirx, diry) || 1;
+  dirx /= len; diry /= len;
+  const sp = MIN_SPEED + clamp(power, 0, 1) * (MAX_SPEED - MIN_SPEED);
+  striker.vx = dirx * sp; striker.vy = diry * sp;
+  shotEvents = [];
+  shotWho = turn;
+  phase = 'shoot';
+  idle = 0; shotTime = 0; acc = 0;
+  aim.active = false; aim.power = 0;
+  cpuAim = null; cpuPlan = null;
+  dragMode = null; dragId = null;
+  ensureAudio(); sfxStrike(power);
+  refreshUI();
+}
+function endShot() {
+  striker.active = false; striker.vx = 0; striker.vy = 0;
+  resolveTurn();
+}
+function resolveTurn() {
+  const shooter = shotWho;
+  const own = shooter === 'p' ? 'w' : 'b';
+  const ownWord = own === 'w' ? 'white' : 'black';
+  const name = whoLabel(shooter);
+  let ownN = 0, oppN = 0, queen = false, foul = false;
+  for (const ev of shotEvents) {
+    if (ev.kind === 's') foul = true;
+    else if (ev.kind === 'q') queen = true;
+    else if (ev.kind === own) ownN++;
+    else oppN++;
+  }
+  const msgs = [];
+  let extra = false;
+  let queenBack = false;
+
+  if (queen) {
+    if (foul) {
+      queenBack = true;
+      msgs.push('<b>Queen not covered.</b> It goes back to the center.');
+    } else if (ownN > 0) {
+      queenOwner = shooter; pendingQueen = null;
+      msgs.push('<b>Queen covered!</b> The queen is ' + whoPoss(shooter) + '.');
+    } else {
+      pendingQueen = shooter;
+      msgs.push('<b>' + name + ' pocketed the queen.</b> ' + coverSentence(shooter, ownWord));
+    }
+  } else if (pendingQueen === shooter) {
+    if (!foul && ownN > 0) {
+      queenOwner = shooter; pendingQueen = null;
+      msgs.push('<b>Queen covered!</b> The queen is ' + whoPoss(shooter) + '.');
+    } else {
+      pendingQueen = null; queenBack = true;
+      msgs.push('<b>Queen not covered.</b> It goes back to the center.');
+    }
+  }
+
+  if (foul) {
+    msgs.unshift('<b>Foul!</b> The striker went into a pocket.');
+    if (pocketed[own] > 0) {
+      pocketed[own]--;
+      returnPiece(own);
+      msgs.push(own === 'w' ? 'One white coin goes back to the center.' : 'One black coin goes back to the center.');
+    }
+    extra = false;
+  } else {
+    extra = ownN > 0;
+    if (ownN > 0) msgs.push(name + ' pocketed ' + ownN + ' ' + ownWord + ' coin' + (ownN > 1 ? 's' : '') + '.');
+    if (oppN > 0) {
+      const oppWord = own === 'w' ? 'black' : 'white';
+      const other = shooter === 'p' ? 'c' : 'p';
+      const helps = mode === 'cpu'
+        ? (shooter === 'p' ? 'That helps the computer.' : 'That helps you.')
+        : 'That helps ' + whoLabel(other) + '.';
+      msgs.push(oppN + ' ' + oppWord + ' coin' + (oppN > 1 ? 's' : '') + ' went in. ' + helps);
+    }
+  }
+  if (queenBack) returnPiece('q');
+  if (msgs.length === 0) msgs.push('No coin pocketed this shot.');
+
+  shotEvents = [];
+  refreshUI();
+
+  const winnerId = pocketed.w >= 9 ? 'p' : (pocketed.b >= 9 ? 'c' : null);
+  if (winnerId) { endGame(winnerId, msgs); return; }
+
+  if (!extra) {
+    turn = turn === 'p' ? 'c' : 'p';
+    msgs.push('<span class="muted">' + turnSentence(turn) + '</span>');
+  } else {
+    msgs.push('<b>' + (mode === 'cpu'
+      ? (shooter === 'p' ? 'Shoot again!' : 'Computer shoots again.')
+      : name + ' shoots again.') + '</b>');
+  }
+  setMsg(msgs.join(' '));
+  beginTurn();
+}
+function beginTurn() {
+  if (phase === 'over') return;
+  placeStriker(turn);
+  cpuPlan = null; cpuAim = null;
+  if (!isCpuTurn()) {
+    phase = 'aim';
+  } else {
+    phase = 'cpu';
+    cpuPlan = computeCpuShot();
+    striker.x = cpuPlan.sx;
+    cpuAim = { dirx: cpuPlan.dirx, diry: cpuPlan.diry, power: cpuPlan.power };
+    cpuDelay = 1.0;
+  }
+  refreshUI();
+}
+function endGame(winnerId, msgs) {
+  winner = winnerId; phase = 'over';
+  cpuAim = null; cpuPlan = null; aim.active = false; aim.power = 0;
+  striker.active = false;
+  const wname = whoLabel(winnerId);
+  const youWin = mode === 'cpu' && winnerId === 'p';
+  const cpuWin = mode === 'cpu' && winnerId === 'c';
+  if (!msgs.length) msgs.push(mode === 'cpu' ? (youWin ? 'You win!' : 'Computer wins.') : wname + ' wins!');
+  setMsg(msgs.join(' '));
+  refreshUI();
+  ovIcon.textContent = mode === '2p' ? '🏆' : (youWin ? '🏆' : '🤖');
+  ovTitle.textContent = mode === 'cpu' ? (youWin ? 'You win!' : 'Computer wins') : wname + ' wins!';
+  const wColor = winnerId === 'p' ? 'white' : 'black';
+  let txt = wname + ' pocketed all 9 ' + wColor + ' coins.';
+  if (queenOwner === winnerId) {
+    txt += youWin ? ' You covered the queen too.' : (cpuWin ? ' It covered the queen too.' : ' ' + wname + ' covered the queen too.');
+  } else if (queenOwner) {
+    txt += youWin ? ' The computer had the queen.' : (cpuWin ? ' You had the queen.' : ' ' + whoLabel(queenOwner) + ' had the queen.');
+  } else txt += ' The queen was not covered.';
+  txt += mode === '2p'
+    ? ' Final count: Player 1 ' + pocketed.w + ', Player 2 ' + pocketed.b + '.'
+    : ' Final count: You ' + pocketed.w + ', Computer ' + pocketed.b + '.';
+  ovText.textContent = txt;
+  ensureAudio(); sfxWin(mode === '2p' ? true : youWin);
+  setTimeout(function () { if (phase === 'over') overlay.classList.add('show'); }, 600);
+}
+
+/* ================= computer player ================= */
+function cpuSpotFree(x, y) {
+  if (Math.abs(x) > STRIKER_XMAX) return false;
+  for (const p of pieces) {
+    if (!p.active || p === striker) continue;
+    if (Math.hypot(p.x - x, p.y - y) < p.r + STRIKER_R + 1) return false;
+  }
+  return true;
+}
+function segClear(x1, y1, x2, y2, r, ignore) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  const steps = Math.max(1, Math.ceil(len / 6));
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const x = x1 + dx * t, y = y1 + dy * t;
+    for (const p of pieces) {
+      if (!p.active || p === striker || p === ignore) continue;
+      const ex = p.x - x, ey = p.y - y;
+      const rr2 = p.r + r - 1.5;
+      if (ex * ex + ey * ey < rr2 * rr2) return false;
+    }
+  }
+  return true;
+}
+function computeCpuShot() {
+  const topY = -STRIKER_Y;
+  let best = null;
+  for (const coin of pieces) {
+    if (!coin.active || coin.kind !== 'b') continue;
+    for (const pk of POCKETS) {
+      let dx = pk.x - coin.x, dy = pk.y - coin.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 1) continue;
+      dx /= d; dy /= d;
+      if (dy > -0.2) continue; // pocket must be above the coin (CPU shoots from the top)
+      const gap = coin.r + STRIKER_R + 1;
+      const gx = coin.x - dx * gap, gy = coin.y - dy * gap;
+      if (Math.abs(gx) > HALF - STRIKER_R - 3 || Math.abs(gy) > HALF - STRIKER_R - 3) continue;
+      const t = (topY - gy) / (-dy);
+      if (t < 20) continue;
+      const sx = gx - dx * t;
+      if (!cpuSpotFree(sx, topY)) continue;
+      if (!segClear(sx, topY, gx, gy, STRIKER_R * 0.92, coin)) continue;
+      if (!segClear(coin.x, coin.y, pk.x, pk.y, coin.r * 0.9, coin)) continue;
+      const dist = t + d;
+      const score = -dist;
+      if (!best || score > best.score) {
+        best = {
+          sx: sx, dirx: dx, diry: dy,
+          power: clamp(0.32 + dist / 1500, 0.4, 1),
+          score: score
+        };
+      }
+    }
+  }
+  if (best) return best;
+
+  // fallback: hit the top-most black coin
+  const mine = pieces.filter(p => p.active && p.kind === 'b');
+  if (mine.length) {
+    mine.sort(function (a, b) { return (a.y + Math.abs(a.x) * 0.3) - (b.y + Math.abs(b.x) * 0.3); });
+    const coin = mine[0];
+    let sx = clamp(coin.x + (Math.random() * 30 - 15), -STRIKER_XMAX, STRIKER_XMAX);
+    let tries = 0;
+    while (!cpuSpotFree(sx, topY) && tries < 24) {
+      sx = clamp(sx + (sx >= 0 ? -12 : 12), -STRIKER_XMAX, STRIKER_XMAX);
+      tries++;
+    }
+    const dx = coin.x - sx, dy = coin.y - topY;
+    const d = Math.hypot(dx, dy) || 1;
+    return { sx: sx, dirx: dx / d, diry: dy / d, power: 0.95 };
+  }
+  return { sx: 0, dirx: 0, diry: 1, power: 0.8 };
+}
+
+/* ================= physics ================= */
+function pocketPiece(p, pk) {
+  if (!p.active) return;
+  p.active = false; p.vx = 0; p.vy = 0;
+  shotEvents.push({ kind: p.kind });
+  if (p.kind === 'w') pocketed.w++;
+  else if (p.kind === 'b') pocketed.b++;
+  fxList.push({ x: p.x, y: p.y, r: p.r, kind: p.kind, cx: pk.x, cy: pk.y, t: 0, dur: 0.3 });
+  ensureAudio(); sfxPocket();
+  refreshUI();
+}
+function physicsStep(dt) {
+  // move and apply friction
+  for (const p of pieces) {
+    if (!p.active) continue;
+    const sp = Math.hypot(p.vx, p.vy);
+    if (sp > 0) {
+      let ns = sp * Math.exp(-FRIC_K * dt) - FRIC_C * dt;
+      if (ns < STOP_V) ns = 0;
+      const k = ns / sp;
+      p.vx *= k; p.vy *= k;
+    }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+  }
+  // pockets
+  const pr2 = (POCKET_R - 2) * (POCKET_R - 2);
+  for (const p of pieces) {
+    if (!p.active) continue;
+    for (const pk of POCKETS) {
+      const dx = p.x - pk.x, dy = p.y - pk.y;
+      if (dx * dx + dy * dy < pr2) { pocketPiece(p, pk); break; }
+    }
+  }
+  // walls
+  for (const p of pieces) {
+    if (!p.active) continue;
+    const lim = HALF - p.r;
+    if (p.x < -lim) { p.x = -lim; if (p.vx < 0) { p.vx = -p.vx * REST_WALL; if (-p.vx > 70) hitSound(-p.vx * 0.5); } }
+    else if (p.x > lim) { p.x = lim; if (p.vx > 0) { p.vx = -p.vx * REST_WALL; if (p.vx > 70) hitSound(p.vx * 0.5); } }
+    if (p.y < -lim) { p.y = -lim; if (p.vy < 0) { p.vy = -p.vy * REST_WALL; if (-p.vy > 70) hitSound(-p.vy * 0.5); } }
+    else if (p.y > lim) { p.y = lim; if (p.vy > 0) { p.vy = -p.vy * REST_WALL; if (p.vy > 70) hitSound(p.vy * 0.5); } }
+  }
+  // disc collisions (two passes for tight clusters)
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < pieces.length; i++) {
+      const a = pieces[i];
+      if (!a.active) continue;
+      for (let j = i + 1; j < pieces.length; j++) {
+        const b = pieces[j];
+        if (!b.active) continue;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const rr2 = a.r + b.r;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= rr2 * rr2) continue;
+        const d = Math.sqrt(d2) || 0.001;
+        const nx = dx / d, ny = dy / d;
+        const overlap = rr2 - d;
+        const invA = 1 / a.m, invB = 1 / b.m, invSum = invA + invB;
+        a.x -= nx * overlap * (invA / invSum); a.y -= ny * overlap * (invA / invSum);
+        b.x += nx * overlap * (invB / invSum); b.y += ny * overlap * (invB / invSum);
+        const rvn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+        if (rvn < 0) {
+          const jimp = -(1 + REST_PIECE) * rvn / invSum;
+          a.vx -= jimp * nx * invA; a.vy -= jimp * ny * invA;
+          b.vx += jimp * nx * invB; b.vy += jimp * ny * invB;
+          hitSound(-rvn);
+        }
+      }
+    }
+  }
+}
+
+/* ================= sound ================= */
+let soundOn = true, audioCtx = null, lastClackTime = 0;
+function ensureAudio() {
+  if (!soundOn) return;
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+  }
+  if (audioCtx && audioCtx.state === 'suspended') { try { audioCtx.resume(); } catch (e) {} }
+}
+function tone(freq, endFreq, dur, vol, type) {
+  if (!soundOn || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function hitSound(v) {
+  const now = performance.now();
+  if (now - lastClackTime < 28) return;
+  lastClackTime = now;
+  const v01 = Math.min(1, v / 900);
+  tone(880 + Math.random() * 350, 520, 0.045, 0.04 + v01 * 0.2, 'triangle');
+  tone(2100 + Math.random() * 400, 1500, 0.02, 0.015 + v01 * 0.05, 'square');
+}
+function sfxStrike(power) { tone(150 + power * 70, 70, 0.09, 0.16 + power * 0.12, 'triangle'); }
+function sfxPocket() { tone(520, 150, 0.22, 0.2, 'sine'); tone(260, 90, 0.28, 0.12, 'triangle'); }
+function sfxWin(win) {
+  if (!soundOn || !audioCtx) return;
+  const notes = win ? [523, 659, 784, 1047] : [392, 330, 262];
+  notes.forEach(function (f, i) {
+    const t = audioCtx.currentTime + i * 0.13;
+    const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + 0.45);
+  });
+}
+
+/* ================= UI ================= */
+function setMsg(html) { msgEl.innerHTML = html; }
+function refreshUI() {
+  nameYouEl.textContent = mode === '2p' ? 'Player 1' : 'You';
+  nameCpuEl.textContent = mode === '2p' ? 'Player 2' : 'Computer';
+  youCoinsEl.textContent = pocketed.w + '/9';
+  cpuCoinsEl.textContent = pocketed.b + '/9';
+  qYou.classList.toggle('owned', queenOwner === 'p');
+  qCpu.classList.toggle('owned', queenOwner === 'c');
+  qYou.classList.toggle('pending', pendingQueen === 'p');
+  qCpu.classList.toggle('pending', pendingQueen === 'c');
+  const active = phase === 'over' ? null : (phase === 'shoot' ? shotWho : turn);
+  cardYou.classList.toggle('active', active === 'p');
+  cardCpu.classList.toggle('active', active === 'c');
+  turnbar.className = 'turnbar' + (active === 'c' ? ' cpu' : active === null ? ' over' : '');
+  turnText.textContent = active === null ? 'Game over' : turnLabel(active);
+  canvas.style.cursor = phase === 'aim' ? 'grab' : 'default';
+}
+function updatePowerUI() {
+  let pw = 0;
+  if (phase === 'aim' && dragMode === 'aim') pw = aim.power;
+  else if (phase === 'cpu' && cpuAim) pw = cpuAim.power;
+  if (Math.abs(pw - lastPowerUi) > 0.004) {
+    lastPowerUi = pw;
+    powerFill.style.width = Math.round(pw * 100) + '%';
+    powerPct.textContent = Math.round(pw * 100) + '%';
+  }
+}
+
+/* ================= input ================= */
+function toBoard(e) {
+  const r = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) / r.width * TOTAL - TOTAL / 2,
+    y: (e.clientY - r.top) / r.height * TOTAL - TOTAL / 2
+  };
+}
+function updateDrag(p) {
+  if (dragMode === 'move') {
+    const nx = clamp(p.x, -STRIKER_XMAX, STRIKER_XMAX);
+    if (strikerFree(nx, striker.y)) striker.x = nx;
+    aim.active = false; aim.power = 0;
+  } else if (dragMode === 'aim') {
+    const dx = striker.x - p.x, dy = striker.y - p.y;
+    const d = Math.hypot(dx, dy);
+    const out = striker.y < 0 ? -1 : 1; // pull away from the board
+    if (dy * out <= -6 && d > 10) {
+      aim.active = true;
+      aim.dirx = dx / d; aim.diry = dy / d;
+      aim.power = clamp((d - 8) / 250, 0.03, 1);
+    } else {
+      aim.active = false; aim.power = 0;
+    }
+  }
+  updatePowerUI();
+}
+canvas.addEventListener('pointerdown', function (e) {
+  ensureAudio();
+  if (phase !== 'aim' || dragMode !== null) return;
+  const p = toBoard(e);
+  const ds = Math.hypot(p.x - striker.x, p.y - striker.y);
+  const grabR = STRIKER_R + (e.pointerType === 'touch' ? 76 : 44);
+  if (ds <= grabR) dragMode = 'aim';
+  else if (striker.y < 0 ? p.y < 60 : p.y > -60) dragMode = 'move';
+  else return;
+  dragId = e.pointerId;
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  e.preventDefault();
+  updateDrag(p);
+});
+canvas.addEventListener('pointermove', function (e) {
+  if (dragMode === null || e.pointerId !== dragId) return;
+  updateDrag(toBoard(e));
+  e.preventDefault();
+});
+function endDrag(e) {
+  if (dragMode === null || (e && e.pointerId !== dragId)) return;
+  const wasAim = dragMode === 'aim';
+  const topSide = striker.y < 0;
+  if (wasAim && aim.active && aim.power > 0.07 && aim.diry * (topSide ? -1 : 1) < -0.02 && phase === 'aim') {
+    shoot(aim.dirx, aim.diry, aim.power);
+  } else {
+    aim.active = false; aim.power = 0;
+    if (wasAim && phase === 'aim') setMsg(topSide
+      ? 'Pull back <b>above</b> the striker to aim downward, then release to shoot.'
+      : 'Pull back <b>below</b> the striker to aim upward, then release to shoot.');
+  }
+  dragMode = null;
+  if (e) { try { canvas.releasePointerCapture(e.pointerId); } catch (err) {} }
+  dragId = null;
+  updatePowerUI();
+}
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+/* ================= render ================= */
+function drawGuide(from, dx, dy, power) {
+  const len = 46 + 190 * power;
+  const col = power < 0.45 ? '#7ce07c' : power < 0.8 ? '#ffd460' : '#ff7a5c';
+  const a = Math.atan2(dy, dx);
+  ctx.save();
+  ctx.lineCap = 'round';
+  // dashed direction line
+  ctx.strokeStyle = col; ctx.globalAlpha = 0.9; ctx.lineWidth = 3.2;
+  ctx.setLineDash([10, 9]);
+  ctx.beginPath();
+  ctx.moveTo(from.x + dx * (from.r + 6), from.y + dy * (from.r + 6));
+  ctx.lineTo(from.x + dx * len, from.y + dy * len);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // arrow head
+  const hx = from.x + dx * len, hy = from.y + dy * len;
+  ctx.beginPath();
+  ctx.moveTo(hx + Math.cos(a) * 13, hy + Math.sin(a) * 13);
+  ctx.lineTo(hx + Math.cos(a + 2.5) * 11, hy + Math.sin(a + 2.5) * 11);
+  ctx.lineTo(hx + Math.cos(a - 2.5) * 11, hy + Math.sin(a - 2.5) * 11);
+  ctx.closePath();
+  ctx.fillStyle = col; ctx.fill();
+  // power arc around the striker
+  ctx.globalAlpha = 0.85; ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(from.x, from.y, from.r + 8, -Math.PI * 0.5, -Math.PI * 0.5 + TAU * power);
+  ctx.stroke();
+  ctx.restore();
+}
+function drawGrabRing() {
+  const t = performance.now() / 1000;
+  const r = striker.r + 7 + Math.sin(t * 3.2) * 1.8;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(striker.x, striker.y, r, 0, TAU);
+  ctx.strokeStyle = 'rgba(255,240,200,0.55)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+}
+function render() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(boardBg, 0, 0, canvas.width, canvas.height);
+  const k = canvas.width / TOTAL;
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.translate(TOTAL / 2, TOTAL / 2);
+
+  for (const p of pieces) {
+    if (!p.active || p === striker) continue;
+    drawDisc(p.x, p.y, p.r, p.kind, false);
+  }
+  if (striker && striker.active) drawDisc(striker.x, striker.y, striker.r, 's', false);
+  for (const f of fxList) drawFx(f);
+
+  if (phase === 'aim') {
+    if (aim.active) drawGuide(striker, aim.dirx, aim.diry, aim.power);
+    else if (dragMode === null) drawGrabRing();
+  } else if (phase === 'cpu' && cpuAim) {
+    drawGuide(striker, cpuAim.dirx, cpuAim.diry, cpuAim.power);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+/* ================= loop ================= */
+function update(dt) {
+  for (let i = fxList.length - 1; i >= 0; i--) {
+    const f = fxList[i];
+    f.t += dt;
+    if (f.t >= f.dur) fxList.splice(i, 1);
+  }
+  if (phase === 'shoot') {
+    acc += dt;
+    let guard = 0;
+    while (acc >= STEP && guard < 40) { physicsStep(STEP); acc -= STEP; guard++; }
+    if (guard >= 40) acc = 0;
+    shotTime += dt;
+    if (shotTime > 12) {
+      for (const p of pieces) { p.vx = 0; p.vy = 0; }
+    }
+    let moving = false;
+    for (const p of pieces) {
+      if (p.active && (p.vx !== 0 || p.vy !== 0)) { moving = true; break; }
+    }
+    if (moving) idle = 0;
+    else {
+      idle += dt;
+      if (idle >= 0.3) endShot();
+    }
+  } else if (phase === 'cpu' && cpuPlan) {
+    cpuDelay -= dt;
+    if (cpuDelay <= 0) {
+      const err = (Math.random() - 0.5) * 0.05;
+      const c = Math.cos(err), s = Math.sin(err);
+      const dx = cpuPlan.dirx * c - cpuPlan.diry * s;
+      const dy = cpuPlan.dirx * s + cpuPlan.diry * c;
+      const pw = clamp(cpuPlan.power * (0.94 + Math.random() * 0.12), 0.25, 1);
+      shoot(dx, dy, pw);
+    }
+  }
+  updatePowerUI();
+}
+let lastT = 0;
+function frame(t) {
+  const dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0;
+  lastT = t;
+  update(dt);
+  render();
+  requestAnimationFrame(frame);
+}
+
+/* ================= resize ================= */
+function resize() {
+  const rect = wrap.getBoundingClientRect();
+  if (rect.width < 10) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const px = Math.round(Math.max(260, Math.min(rect.width, 680) * dpr));
+  if (canvas.width !== px) { canvas.width = px; canvas.height = px; }
+}
+
+/* ================= buttons ================= */
+$('btnNew').addEventListener('click', function () { ensureAudio(); newGame(); });
+btnVsCpu.addEventListener('click', function () { ensureAudio(); setMode('cpu'); });
+btn2P.addEventListener('click', function () { ensureAudio(); setMode('2p'); });
+$('btnAgain').addEventListener('click', function () { ensureAudio(); newGame(); });
+$('btnRules').addEventListener('click', function () { rulesModal.classList.add('show'); });
+$('btnCloseRules').addEventListener('click', function () { rulesModal.classList.remove('show'); });
+rulesModal.addEventListener('click', function (e) { if (e.target === rulesModal) rulesModal.classList.remove('show'); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') rulesModal.classList.remove('show'); });
+$('btnSound').addEventListener('click', function () {
+  soundOn = !soundOn;
+  this.textContent = 'Sound: ' + (soundOn ? 'On' : 'Off');
+  if (soundOn) ensureAudio();
+});
+
+/* ================= start ================= */
+if (window.ResizeObserver) {
+  new ResizeObserver(resize).observe(wrap);
+}
+window.addEventListener('resize', resize);
+resize();
+newGame();
+requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>
