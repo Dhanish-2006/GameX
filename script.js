@@ -170,12 +170,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const filterName = document.getElementById('filterName');
     const resultCount = document.getElementById('resultCount');
 
-    const categoryMap = {
-        arcade: ['arcade'],
-        racing: ['racing', '3d'],
-        action: ['action', 'survival'],
-        puzzle: ['puzzle', 'brain', 'strategy']
-    };
+   const categoryMap = {
+    arcade: ['arcade'],
+    racing: ['racing', '3d'],
+    action: ['action', 'survival', 'horror'],
+    puzzle: ['puzzle', 'brain', 'strategy']
+};
 
     let activeCategory = null;
     let searchText = '';
@@ -190,7 +190,16 @@ document.addEventListener('DOMContentLoaded', () => {
             const tag = tagEl ? tagEl.textContent.trim().toLowerCase() : '';
 
             const matchSearch = !searchText || name.includes(searchText) || desc.includes(searchText) || tag.includes(searchText);
-            const matchCategory = !activeCategory || categoryMap[activeCategory].includes(tag);
+            const dataCategory = (card.dataset.category || '').toLowerCase();
+
+            const tagCategories = tag.split(/[•,|]/).map(item => item.trim());
+
+            const matchCategory = !activeCategory ||
+                dataCategory === activeCategory ||
+                categoryMap[activeCategory].some(category =>
+                tagCategories.includes(category) ||
+               dataCategory.includes(category)
+           );
             const show = matchSearch && matchCategory;
 
             card.style.display = show ? '' : 'none';
@@ -254,7 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
             activeCategory = card.dataset.filter;
             categoryCards.forEach(c => c.classList.toggle('is-active', c === card));
             applyFilters();
-            const gamesSection = document.getElementById('games');
+            const gamesSection = document.getElementById('originalGames');
             if (gamesSection) gamesSection.scrollIntoView({ behavior: scrollBehavior, block: 'start' });
         };
 

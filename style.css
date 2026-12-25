@@ -1474,3 +1474,242 @@ footer span {
         translate: none !important;
     }
 }
+/* ==========================================
+   GAMEX ORIGINAL GAMES - TOP 3
+========================================== */
+
+.original-games-section {
+    position: relative;
+}
+
+.original-games-section .section-label {
+    color: #00E5FF;
+}
+
+.original-games-grid {
+    margin-top: 25px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+}
+
+.original-card {
+    border: 1px solid rgba(0, 229, 255, 0.25);
+    background: var(--surface);
+    transition:
+        transform 0.4s var(--ease),
+        border-color 0.35s ease,
+        box-shadow 0.35s ease;
+}
+
+.original-card:hover {
+    transform: translateY(-10px);
+    border-color: #00E5FF;
+    box-shadow: 0 25px 60px rgba(0, 229, 255, 0.18);
+}
+
+.original-card .game-cover {
+    height: 230px;
+}
+
+.original-card .cover-icon {
+    font-size: 90px;
+}
+
+.original-horror {
+    background: linear-gradient(135deg, #100b19, #741b2b, #050810);
+}
+
+.original-racing {
+    background: linear-gradient(135deg, #061c38, #087ca6, #050810);
+}
+
+.original-openworld {
+    background: linear-gradient(135deg, #102a30, #137b70, #050810);
+}
+
+.original-card .game-tag {
+    background: linear-gradient(90deg, #00bfff, #725cff);
+    color: white;
+    font-weight: 800;
+    border: none;
+}
+
+.original-card .play-btn {
+    width: 100%;
+}
+
+.original-card .game-info {
+    padding: 25px;
+}
+
+.original-card .game-info h3 {
+    font-size: 19px;
+}
+
+.original-card .cover-icon {
+    filter: drop-shadow(0 0 18px rgba(0, 229, 255, 0.45));
+}
+
+/* Mobile layout */
+@media (max-width: 900px) {
+    .original-games-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .original-games-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .original-card .game-cover {
+        height: 210px;
+    }
+}/* ==========================================
+   GAMEX ORIGINAL GAMES - TOP 3
+========================================== */
+
+.original-games-section {
+    position: relative;
+}
+
+.original-games-section .section-label {
+    color: #00E5FF;
+}
+
+.original-games-grid {
+    margin-top: 25px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+}
+
+.original-card {
+    border: 1px solid rgba(0, 229, 255, 0.25);
+    background: var(--surface);
+    transition:
+        transform 0.4s var(--ease),
+        border-color 0.35s ease,
+        box-shadow 0.35s ease;
+}
+
+.original-card:hover {
+    transform: translateY(-10px);
+    border-color: #00E5FF;
+    box-shadow: 0 25px 60px rgba(0, 229, 255, 0.18);
+}
+
+.original-card .game-cover {
+    height: 230px;
+}
+
+.original-card .cover-icon {
+    font-size: 90px;
+}
+
+.original-horror {
+    background: linear-gradient(135deg, #100b19, #741b2b, #050810);
+}
+
+.original-racing {
+    background: linear-gradient(135deg, #061c38, #087ca6, #050810);
+}
+
+.original-openworld {
+    background: linear-gradient(135deg, #102a30, #137b70, #050810);
+}
+
+.original-card .game-tag {
+    background: linear-gradient(90deg, #00bfff, #725cff);
+    color: white;
+    font-weight: 800;
+    border: none;
+}
+
+.original-card .play-btn {
+    width: 100%;
+}
+
+.original-card .game-info {
+    padding: 25px;
+}
+
+.original-card .game-info h3 {
+    font-size: 19px;
+}
+
+.original-card .cover-icon {
+    filter: drop-shadow(0 0 18px rgba(0, 229, 255, 0.45));
+}
+
+/* Mobile layout */
+@media (max-width: 900px) {
+    .original-games-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .original-games-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .original-card .game-cover {
+        height: 210px;
+    }
+}
+/* ================================
+   GAMEX ORIGINAL GAMES
+================================ */
+
+.original-games-section {
+    position: relative;
+}
+
+.original-games-grid {
+    margin-top: 25px;
+}
+
+.original-card {
+    border: 1px solid rgba(0, 200, 255, 0.25);
+    transition: transform 0.3s ease, border-color 0.3s ease;
+}
+
+.original-card:hover {
+    transform: translateY(-8px);
+    border-color: #00d9ff;
+}
+
+.original-horror {
+    background: linear-gradient(135deg, #100b19, #741b2b, #050810);
+}
+
+.original-racing {
+    background: linear-gradient(135deg, #061c38, #087ca6, #050810);
+}
+
+.original-openworld {
+    background: linear-gradient(135deg, #102a30, #137b70, #050810);
+}
+
+.original-card .game-tag {
+    background: linear-gradient(90deg, #00bfff, #725cff);
+    color: white;
+    font-weight: 800;
+}
+
+.original-card .play-btn {
+    width: 100%;
+}
+
+.original-horror .cover-icon,
+.original-racing .cover-icon,
+.original-openworld .cover-icon {
+    font-size: 65px;
+    filter: drop-shadow(0 0 15px rgba(0, 217, 255, 0.5));
+}
+
+@media (max-width: 600px) {
+    .original-games-grid {
+        grid-template-columns: 1fr;
+    }
+}

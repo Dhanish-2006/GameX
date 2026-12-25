@@ -65,42 +65,105 @@
 
     <div class="featured-content reveal">
 
-        <div class="featured-badge">🔥 FEATURED GAME</div>
-        <p class="featured-category">SIMULATION • MANAGEMENT</p>
+        <div class="featured-badge">🏆 GAMEX ORIGINAL • TOP PICK</div>
+        <p class="featured-category">HORROR • SURVIVAL • 3D</p>
 
         <h1>
-            TEA STALL
-            <span>TYCOON</span>
+            THE LAST
+            <span>ESCAPE</span>
         </h1>
 
         <p class="featured-description">
-            Build your own tea business, serve customers, prepare delicious tea and grow your stall into a busy shop.
+            Enter a terrifying haunted house, find the keys, escape the darkness
+            and survive the nightmare. Can you make it out alive?
         </p>
 
         <div class="featured-buttons">
-            <button class="featured-play" onclick="openGame('games/TeaStall.html')">▶ PLAY NOW</button>
-            <button class="featured-explore" id="exploreBtn">EXPLORE GAMES →</button>
+            <button class="featured-play"
+                onclick="openGame('https://dhanish-2006.github.io/The-Last-Escape/')">
+                ▶ PLAY NOW
+            </button>
+            <button class="featured-explore" id="exploreBtn">
+                EXPLORE GAMES →
+            </button>
         </div>
 
         <div class="featured-stats">
-            <div><strong>22+</strong><span>Games</span></div>
+            <div><strong>25+</strong><span>Games</span></div>
             <div><strong>FREE</strong><span>To Play</span></div>
-            <div><strong>WEB</strong><span>Browser</span></div>
+            <div><strong>3D</strong><span>Original Games</span></div>
         </div>
 
     </div>
 
     <div class="featured-art" id="heroArt">
         <div class="art-glow"></div>
-        <div class="art-circle">☕</div>
-        <div class="floating-card card-one">🎮</div>
-        <div class="floating-card card-two">⚡</div>
+        <div class="art-circle">👻</div>
+        <div class="floating-card card-one">🔑</div>
+        <div class="floating-card card-two">💀</div>
         <div class="floating-card card-three">🏆</div>
     </div>
 
 </section>
+<section class="games-section original-games-section" id="originalGames">
 
+    <div class="section-heading reveal">
+        <div>
+            <span class="section-label">GAMEX ORIGINALS</span>
+            <h2>🏆 Top 3 Featured Games</h2>
+        </div>
+    </div>
 
+    <div class="games-grid original-games-grid">
+
+        <div class="game-card reveal original-card">
+            <div class="game-cover original-horror">
+                <span class="cover-icon">👻</span>
+                <span class="game-tag">#1 TOP GAME</span>
+            </div>
+            <div class="game-info">
+                <h3>The Last Escape</h3>
+                <p>Escape the haunted house and survive the nightmare.</p>
+                <button class="play-btn"
+                    onclick="openGame('https://dhanish-2006.github.io/The-Last-Escape/')">
+                    ▶ Play Now
+                </button>
+            </div>
+        </div>
+
+        <div class="game-card reveal original-card">
+            <div class="game-cover original-racing">
+                <span class="cover-icon">🏎️</span>
+                <span class="game-tag">#2 TOP GAME</span>
+            </div>
+            <div class="game-info">
+                <h3>Chamonix Racing</h3>
+                <p>Experience exciting 3D racing in the beautiful Alps.</p>
+                <button class="play-btn"
+                    onclick="openGame('https://dhanish-2006.github.io/Chamonix-Racing/')">
+                    ▶ Play Now
+                </button>
+            </div>
+        </div>
+
+        <div class="game-card reveal original-card">
+            <div class="game-cover original-openworld">
+                <span class="cover-icon">🌆</span>
+                <span class="game-tag">#3 TOP GAME</span>
+            </div>
+            <div class="game-info">
+                <h3>GTA Open World</h3>
+                <p>Explore a massive 3D city and experience open-world action.</p>
+                <button class="play-btn"
+                    onclick="openGame('https://dhanish-2006.github.io/gta-open-world/')">
+                    ▶ Play Now
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+</section>
 <section class="trending-section">
 
     <div class="section-heading reveal">
@@ -177,6 +240,54 @@
     </div>
 
     <div class="games-grid" id="gamesGrid">
+        <!-- GAMEX ORIGINAL GAMES -->
+
+<div class="game-card reveal" data-category="horror">
+    <div class="game-cover original-horror">
+        <span class="cover-icon">👻</span>
+        <span class="game-tag">ORIGINAL • 3D</span>
+    </div>
+    <div class="game-info">
+        <h3>The Last Escape</h3>
+        <p>Horror survival and haunted house escape.</p>
+        <button class="play-btn"
+            onclick="openGame('https://dhanish-2006.github.io/The-Last-Escape/')">
+            ▶ Play
+        </button>
+    </div>
+</div>
+
+<div class="game-card reveal" data-category="racing">
+    <div class="game-cover original-racing">
+        <span class="cover-icon">🏎️</span>
+        <span class="game-tag">ORIGINAL • 3D</span>
+    </div>
+    <div class="game-info">
+        <h3>Chamonix Racing</h3>
+        <p>3D racing and multiplayer competition.</p>
+        <button class="play-btn"
+            onclick="openGame('https://dhanish-2006.github.io/Chamonix-Racing/')">
+            ▶ Play
+        </button>
+    </div>
+</div>
+
+<div class="game-card reveal" data-category="action">
+    <div class="game-cover original-openworld">
+        <span class="cover-icon">🌆</span>
+        <span class="game-tag">ORIGINAL • OPEN WORLD</span>
+    </div>
+    <div class="game-info">
+        <h3>GTA Open World</h3>
+        <p>Explore a 3D open-world city.</p>
+        <button class="play-btn"
+            onclick="openGame('https://dhanish-2006.github.io/gta-open-world/')">
+            ▶ Play
+        </button>
+    </div>
+</div>
+
+<!-- EXISTING GAMES START BELOW -->
 
         <div class="game-card reveal">
             <div class="game-cover snake-bg"><span class="cover-icon">🐍</span><span class="game-tag">ARCADE</span></div>
@@ -430,7 +541,7 @@
         <p>GameX is a browser gaming platform where you can discover and play different games directly from your browser.</p>
 
         <div class="about-features">
-            <div><strong>22+</strong><span>Games</span></div>
+            <div><strong>25+</strong><span>Games</span></div>
             <div><strong>0</strong><span>Downloads</span></div>
             <div><strong>100%</strong><span>Browser</span></div>
         </div>
